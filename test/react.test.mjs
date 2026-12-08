@@ -28,6 +28,18 @@ test("orb: reduced motion and background pause are honoured in CSS", () => {
   assert.match(css, /\.oyi-orb\[data-paused="true"\][\s\S]*animation-play-state: paused/);
 });
 
+test("identity Orb reuses the same layers with an accessible Oyi name", () => {
+  const html = render(h(oyi.OyiOrb, { state: "idle", size: "identity" }));
+  assert.match(html, /data-size="identity"/);
+  assert.match(html, /role="img" aria-label="Oyi" aria-description="Oyi is ready"/);
+  for (const layer of ["halo", "core", "wordmark"]) assert.equal((html.match(new RegExp(`class="oyi-orb-${layer}"`, "g")) || []).length, 1);
+  assert.equal((html.match(/>Oyi</g) || []).length, 1);
+  assert.match(css, /data-size="identity"\] \{ --oyi-orb-size: 44px/);
+  assert.match(css, /data-size="identity"\] \.oyi-orb-wordmark \{ font-size: 13px; line-height: 1/);
+  assert.match(css, /data-size="icon"\] \.oyi-orb-wordmark \{ display: none/);
+  assert.match(css, /data-size="large"\] \{ --oyi-orb-size: 136px/);
+});
+
 test("confirmation: approval with 'Nothing has been sent yet', never success", () => {
   const html = render(h(oyi.OyiConfirmation, { proposal: "Turn off Room 2 AC", targetLabel: "Room 2 AC", onConfirm() {}, onCancel() {} }));
   assert.match(html, /Confirm action\?/);
@@ -53,13 +65,14 @@ test("action result: canonical truth only; raw keys hidden unless diagnostic", (
 test("composer: modes render the right controls and labels", () => {
   const empty = render(h(oyi.OyiComposer, { value: "", onChange() {}, onSubmit() {}, voiceAvailable: true, onStartVoice() {}, onOpenCapabilities() {} }));
   assert.match(empty, /data-mode="empty"/);
-  assert.match(empty, /placeholder="Write a message or tap to speak…"/);
+  assert.match(empty, /placeholder="Write a message"/);
   assert.match(empty, /aria-label="Message Oyi"/);
   assert.match(empty, /aria-label="Speak to Oyi"/);
   assert.match(empty, /aria-label="Add or attach"/);
   assert.doesNotMatch(empty, /Send message/);
   const typing = render(h(oyi.OyiComposer, { value: "hi", onChange() {}, onSubmit() {}, voiceAvailable: true, onStartVoice() {} }));
   assert.match(typing, /aria-label="Send message"/);
+  assert.doesNotMatch(typing, /aria-label="Speak to Oyi"/);
   const processing = render(h(oyi.OyiComposer, { value: "next", onChange() {}, onSubmit() {}, turnInFlight: true }));
   assert.match(processing, /aria-busy="true"/);
   assert.match(processing, /disabled="" aria-label="Sending is paused while Oyi is working"/);
@@ -68,6 +81,36 @@ test("composer: modes render the right controls and labels", () => {
   assert.match(voice, /aria-label="Stop voice input"/);
   assert.match(voice, /aria-label="Cancel voice input"/);
   assert.doesNotMatch(voice, /<textarea/);
+});
+
+test("expanded composer keeps mic/send visible and cancel before recording status", () => {
+  const props = { controlsLayout: "expanded", value: "", onChange() {}, onSubmit() {}, onStartVoice() {}, onStopVoice() {}, onCancelVoice() {} };
+  const empty = render(h(oyi.OyiComposer, props));
+  assert.match(empty, /aria-label="Speak to Oyi"/);
+  assert.match(empty, /disabled="" aria-label="Send message"/);
+  const typed = render(h(oyi.OyiComposer, { ...props, value: "typed" }));
+  assert.match(typed, /aria-label="Speak to Oyi"/);
+  assert.match(typed, /aria-label="Send message"/);
+  const voice = render(h(oyi.OyiComposer, { ...props, voiceActive: true, voiceElapsedSeconds: 65, voiceStopping: true }));
+  assert.ok(voice.indexOf('aria-label="Cancel voice input"') < voice.indexOf('role="status"'));
+  assert.match(voice, /1:05/);
+  assert.match(voice, /disabled="" aria-label="Stop voice input"/);
+  assert.doesNotMatch(voice, /Send message|Speak to Oyi/);
+});
+
+test("expanded voice keeps Stop/Send distinct, hides redundant words, bounds real meter", () => {
+  const props = { controlsLayout: "expanded", value: "", voiceActive: true, voiceElapsedSeconds: 3, voiceStatusLabel: "Recording", voiceInterim: "interim", voiceLevels: [.2, .8], onChange() {}, onSubmit() {}, onStopVoice() {}, onSendVoice() {}, onCancelVoice() {} };
+  const voice = render(h(oyi.OyiComposer, props));
+  assert.match(voice, /class="oyi-visually-hidden">Recording/);
+  assert.match(voice, /0:03/);
+  assert.match(voice, /aria-label="Stop voice input"/);
+  assert.match(voice, /aria-label="Finalize and send voice message"/);
+  assert.doesNotMatch(voice, /voice-interim/);
+  assert.ok(voice.indexOf('oyi-composer-timer') < voice.indexOf('oyi-voice-level'));
+  const finalizing = render(h(oyi.OyiComposer, { ...props, voiceStopping: true }));
+  assert.match(finalizing, /disabled="" aria-label="Stop voice input"/);
+  assert.match(finalizing, /disabled="" aria-label="Finalize and send voice message"/);
+  assert.match(css, /\.oyi-composer-voice-dot \{ animation: none !important; \}/);
 });
 
 test("caption: aria-live, speaker labels, spoken highlight only when given", () => {
@@ -104,7 +147,7 @@ test("shell: renders only provided slots, layout class, live progress region", (
   assert.match(html, /data-slot="composer"/);
   assert.match(html, /class="oyi-shell-progress" role="status" aria-live="polite">Working/);
   assert.doesNotMatch(html, /data-slot="sidebar"/);
-  assert.equal(oyi.OYI_SHELL_SLOTS.length, 10);
+  assert.equal(oyi.OYI_SHELL_SLOTS.length, 12);
   assert.equal(oyi.oyiLayoutForWidth(390), "mobile");
   assert.equal(oyi.oyiLayoutForWidth(820), "tablet");
   assert.equal(oyi.oyiLayoutForWidth(1280), "desktop");

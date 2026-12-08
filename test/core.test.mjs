@@ -72,7 +72,7 @@ test("state: request in flight is WORKING, never a fabricated stage", () => {
     const next = reduce(model, { type: "turn.stage", turnId: "t1", stage });
     assert.equal(next, model, `stage ${stage} must be ignored`);
   }
-  assert.equal(core.OYI_CANONICAL_STREAM_STAGES.length, 0);
+  assert.ok(core.OYI_CANONICAL_STREAM_STAGES.includes("checking_evidence"));
 });
 
 test("state: transitions idle -> working -> responding -> answer", () => {
@@ -220,9 +220,9 @@ test("composer: empty / typing / voice / processing / confirmation / disabled", 
   const empty = core.composerControls(base);
   assert.equal(empty.mode, "empty");
   assert.deepEqual([empty.showMic, empty.showSend], [true, false]);
-  assert.equal(empty.placeholder, "Write a message or tap to speak…");
+  assert.equal(empty.placeholder, "Write a message");
   const typing = core.composerControls({ ...base, value: "hi" });
-  assert.deepEqual([typing.mode, typing.showMic, typing.showSend, typing.sendEnabled], ["typing", true, true, true]);
+  assert.deepEqual([typing.mode, typing.showMic, typing.showSend, typing.sendEnabled], ["typing", false, true, true]);
   const voice = core.composerControls({ ...base, voiceActive: true, value: "hi" });
   assert.deepEqual([voice.mode, voice.showStopVoice, voice.showCancelVoice, voice.showSend, voice.inputDisabled], ["voice", true, true, false, true]);
   const processing = core.composerControls({ ...base, value: "next", turnInFlight: true });
@@ -316,7 +316,7 @@ test("surface adapter: valid adapters are frozen; authority/truth fields are rej
   }
   assert.throws(() => core.defineOyiSurfaceAdapter(adapter({ surface: "office" })), core.OyiSurfaceAdapterError);
   assert.throws(() => core.defineOyiSurfaceAdapter(adapter({ historyPolicy: { source: "local_storage", localFallback: "none", maxThreads: 5 } })), core.OyiSurfaceAdapterError);
-  assert.deepEqual(core.normalizeOyiNavigation([{ key: "a", label: "A", href: "/a" }, { key: "a", label: "dupe", href: "/b" }, { key: "x", label: "X", href: "https://x" }, { key: "y", label: "Y", href: "//y" }]), [{ key: "a", label: "A", href: "/a" }]);
+  assert.deepEqual(core.normalizeOyiNavigation([{ key: "a", label: "A", href: "/a" }, { key: "a", label: "dupe", href: "/b" }, { key: "x", label: "X", href: "https://x.example" }, { key: "y", label: "Y", href: "//y" }]), [{ key: "a", label: "A", href: "/a" }]);
 });
 
 // ---------------- voice ----------------
@@ -356,4 +356,21 @@ test("empty response text: canonical action truth or an honest statement, never 
   assert.equal(core.emptyResponseText(fixture.cases.find((c) => c.id === "E").response), "Command accepted. Oyi could not verify the final physical state.");
   assert.equal(core.emptyResponseText(fixture.cases.find((c) => c.id === "F").response), "Action failed. The command failed. Nothing is confirmed as changed.");
   assert.equal(core.defineOyiSurfaceAdapter(adapter({ historyPolicy: { source: "backend_threads", localFallback: "backend_cache", maxThreads: 24 } })).historyPolicy.localFallback, "backend_cache");
+});
+
+test("canonical progress is scoped to the active turn and monotonic", () => {
+  let model = core.createInteractionModel();
+  model = reduce(model, {type:"turn.submitted",turnId:"progress-1"});
+  const stage = {type:"turn.stage",turnId:"progress-1",stage:"checking_evidence",sequence:1};
+  const current = reduce(model,stage);
+  assert.equal(view(current).phase,"working");
+  assert.equal(view(current).label,"Checking available information…");
+  assert.equal(view(current).action,null);
+  assert.equal(reduce(current,{...stage,turnId:"other",sequence:2}),current);
+  assert.equal(reduce(current,{...stage,stage:"executing_action",sequence:1}),current);
+  assert.equal(reduce(current,{...stage,stage:"unknown",sequence:2}),current);
+  const next=reduce(current,{type:"turn.submitted",turnId:"progress-2"});
+  assert.equal(next.local.stage,null);
+  assert.equal(reduce(next,{...stage,sequence:2}),next);
+  assert.equal(view(reduce(current,{type:"turn.failed",turnId:"progress-1",reason:"network"})).phase,"degraded");
 });

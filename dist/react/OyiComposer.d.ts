@@ -9,9 +9,17 @@ export type OyiComposerProps = {
     voiceAvailable?: boolean;
     voiceActive?: boolean;
     voiceStatusLabel?: string;
+    controlsLayout?: "compact" | "expanded";
+    voiceElapsedSeconds?: number;
+    voiceStopping?: boolean;
     voiceInterim?: string;
+    voiceLevels?: readonly number[] | null;
     onStartVoice?: () => void;
+    onStartLiveVoice?: () => void;
+    onEndLiveVoice?: () => void;
+    liveVoiceActive?: boolean;
     onStopVoice?: () => void;
+    onSendVoice?: () => void;
     onCancelVoice?: () => void;
     capabilitySlot?: ReactNode;
     onOpenCapabilities?: () => void;
