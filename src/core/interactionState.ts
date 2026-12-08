@@ -10,10 +10,8 @@
 //
 // It is NOT an intelligence runtime, memory, authority layer or action state
 // machine. It never fabricates semantic progress: a normal HTTP turn exposes
-// no internal stages, so "request in flight" is simply WORKING. Streamed
-// canonical stages can be admitted later by adding them to
-// OYI_CANONICAL_STREAM_STAGES once Backend actually emits them; until then
-// every stage event is ignored.
+// no internal stages, so "request in flight" is simply WORKING. Only
+// allowlisted canonical stream stages may refine the working label.
 import { applyCanonicalActionUpdate, presentCanonicalAction, type OyiActionResultView } from "./actionTruth.js";
 import { projectCanonicalResponse, type OyiCanonicalProjection } from "./canonicalResponse.js";
 
@@ -45,9 +43,24 @@ export type OyiInteractionPhase = (typeof OYI_INTERACTION_PHASES)[number];
 // claims nothing about what Oyi is internally doing.
 export const OYI_WORKING_TEXT = "Working on your request…";
 
-// Backend streams no canonical stages today. Do not add names here until a
-// canonical stream contract delivers them.
-export const OYI_CANONICAL_STREAM_STAGES: readonly string[] = Object.freeze([]);
+// Allowlist mirrors the authenticated Backend progress contract.
+export const OYI_PROGRESS_LABELS = Object.freeze({
+  understanding_request: "Understanding your request…",
+  request_understood: "Understanding your request…",
+  checking_context: "Checking your context…",
+  target_resolved: "Checking the requested target…",
+  authority_checked: "Checking permissions…",
+  checking_evidence: "Checking available information…",
+  evidence_loaded: "Reviewing the information…",
+  executing_action: "Carrying out your approved request…",
+  verification_completed: "Reviewing the outcome…",
+  response_prepared: "Preparing your response…",
+});
+export const OYI_CANONICAL_STREAM_STAGES: readonly string[] = Object.freeze(Object.keys(OYI_PROGRESS_LABELS));
+export function canonicalProgressLabel(stage: string | null): string {
+  return stage && Object.prototype.hasOwnProperty.call(OYI_PROGRESS_LABELS, stage)
+    ? OYI_PROGRESS_LABELS[stage as keyof typeof OYI_PROGRESS_LABELS] : OYI_WORKING_TEXT;
+}
 
 const SUPERSEDED_TURN = "\u0000superseded";
 
@@ -68,7 +81,7 @@ export type OyiInteractionEvent =
   | { type: "turn.response"; turnId: string; response: unknown }
   | { type: "turn.failed"; turnId: string; reason: OyiTurnFailure }
   | { type: "turn.presented"; turnId: string }
-  | { type: "turn.stage"; turnId: string; stage: string }
+  | { type: "turn.stage"; turnId: string; stage: string; sequence?: number }
   | { type: "action.updated"; action: unknown }
   | { type: "thread.restored"; latestAssistant: unknown | null }
   | { type: "conversation.reset" };
@@ -78,8 +91,9 @@ export type OyiInteractionModel = {
     readonly online: boolean;
     readonly voice: { readonly status: OyiVoiceStatus; readonly interim: string; readonly final: string; readonly error: string | null };
     readonly turn: { readonly id: string | null; readonly status: "idle" | "in_flight" | "responding"; readonly failure: OyiTurnFailure | null };
-    // Canonical stage reported by a future stream; always null today.
+    // Canonical stage from the active request only.
     readonly stage: string | null;
+    readonly stageSequence: number;
   };
   // Canonical truth plus the turn it belongs to. A restored thread uses
   // turnId null (it is history, not an active turn).
@@ -106,7 +120,7 @@ export function createInteractionModel(init: { online?: boolean } = {}): OyiInte
       online: init.online !== false,
       voice: { status: "idle", interim: "", final: "", error: null },
       turn: { id: null, status: "idle", failure: null },
-      stage: null,
+      stage: null, stageSequence: 0,
     },
     canonical: null,
   };
@@ -143,7 +157,7 @@ export function interactionReducer(model: OyiInteractionModel, event: OyiInterac
       // no longer drive the phase (precedence), and any stale response for an
       // older turn will be ignored.
       return {
-        local: { ...local, turn: { id: event.turnId, status: "in_flight", failure: null }, stage: null, voice: { ...local.voice, final: "" } },
+        local: { ...local, turn: { id: event.turnId, status: "in_flight", failure: null }, stage: null, stageSequence: 0, voice: { ...local.voice, final: "" } },
         // Demote the previous result: it belongs to no active turn any more,
         // even if a surface were to reuse a turn id.
         canonical: model.canonical ? { turnId: SUPERSEDED_TURN, projection: model.canonical.projection } : null,
@@ -153,13 +167,13 @@ export function interactionReducer(model: OyiInteractionModel, event: OyiInterac
       const projection = projectCanonicalResponse(event.response);
       if (!projection) return model;
       return {
-        local: { ...local, turn: { id: local.turn.id, status: "responding", failure: null }, stage: null },
+        local: { ...local, turn: { id: local.turn.id, status: "responding", failure: null }, stage: null, stageSequence: 0 },
         canonical: { turnId: event.turnId, projection },
       };
     }
     case "turn.failed":
       if (event.turnId !== local.turn.id) return model;
-      return withLocal(model, { turn: { id: local.turn.id, status: "idle", failure: event.reason }, stage: null });
+      return withLocal(model, { turn: { id: local.turn.id, status: "idle", failure: event.reason }, stage: null, stageSequence: 0 });
     case "turn.presented":
       if (event.turnId !== local.turn.id || local.turn.status !== "responding") return model;
       return withLocal(model, { turn: { ...local.turn, status: "idle" } });
@@ -167,7 +181,8 @@ export function interactionReducer(model: OyiInteractionModel, event: OyiInterac
       // No fake progress: only canonical stages Backend actually streams.
       if (event.turnId !== local.turn.id || local.turn.status !== "in_flight") return model;
       if (!OYI_CANONICAL_STREAM_STAGES.includes(event.stage)) return model;
-      return withLocal(model, { stage: event.stage });
+      if (!Number.isSafeInteger(event.sequence) || (event.sequence ?? 0) <= local.stageSequence || (event.sequence ?? 0) > 64) return model;
+      return withLocal(model, { stage: event.stage, stageSequence: event.sequence! });
     case "action.updated": {
       if (!model.canonical?.projection.action) return model;
       const updated = applyCanonicalActionUpdate(model.canonical.projection.action, event.action);
@@ -177,12 +192,12 @@ export function interactionReducer(model: OyiInteractionModel, event: OyiInterac
     case "thread.restored": {
       const projection = event.latestAssistant ? projectCanonicalResponse(event.latestAssistant) : null;
       return {
-        local: { ...local, turn: { id: null, status: "idle", failure: null }, stage: null },
+        local: { ...local, turn: { id: null, status: "idle", failure: null }, stage: null, stageSequence: 0 },
         canonical: projection ? { turnId: null, projection } : null,
       };
     }
     case "conversation.reset":
-      return { local: { ...local, turn: { id: null, status: "idle", failure: null }, stage: null, voice: { status: "idle", interim: "", final: "", error: null } }, canonical: null };
+      return { local: { ...local, turn: { id: null, status: "idle", failure: null }, stage: null, stageSequence: 0, voice: { status: "idle", interim: "", final: "", error: null } }, canonical: null };
     default:
       return model;
   }
@@ -273,6 +288,6 @@ export function deriveInteractionView(model: OyiInteractionModel): OyiInteractio
     turnInFlight: local.turn.status === "in_flight",
     canonical: current,
     action,
-    label: PHASE_LABEL[phase],
+    label: phase === "working" && local.stage ? canonicalProgressLabel(local.stage) : PHASE_LABEL[phase],
   };
 }
