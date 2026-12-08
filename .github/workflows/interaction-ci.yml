@@ -1,0 +1,36 @@
+name: Interaction CI
+on:
+  pull_request:
+  push:
+    branches:
+      - codex/canonical-conversation-progress
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run guard
+      - run: npm run build
+      - run: npm run expectations
+      - run: npm test
+      - name: Print generated progress distribution for reconciliation
+        run: |
+          for file in dist/core/interactionState.js dist/core/interactionState.d.ts; do
+            echo "BEGIN_GENERATED $file"
+            cat "$file"
+            echo "END_GENERATED $file"
+          done
+      - name: Verify committed distribution
+        run: git diff --exit-code -- dist
+      - name: Upload generated distribution on validation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: interaction-dist
+          path: dist/

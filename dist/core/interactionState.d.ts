@@ -3,7 +3,20 @@ import { type OyiCanonicalProjection } from "./canonicalResponse.js";
 export declare const OYI_INTERACTION_PHASES: readonly ["idle", "listening", "transcribing", "working", "responding", "clarification_required", "confirmation_required", "action_pending", "action_accepted", "action_verifying", "action_verified", "action_unobservable", "action_failed", "action_timed_out", "action_cancelled", "action_superseded", "action_rejected", "degraded", "offline"];
 export type OyiInteractionPhase = (typeof OYI_INTERACTION_PHASES)[number];
 export declare const OYI_WORKING_TEXT = "Working on your request\u2026";
+export declare const OYI_PROGRESS_LABELS: Readonly<{
+    understanding_request: "Understanding your request…";
+    request_understood: "Understanding your request…";
+    checking_context: "Checking your context…";
+    target_resolved: "Checking the requested target…";
+    authority_checked: "Checking permissions…";
+    checking_evidence: "Checking available information…";
+    evidence_loaded: "Reviewing the information…";
+    executing_action: "Carrying out your approved request…";
+    verification_completed: "Reviewing the outcome…";
+    response_prepared: "Preparing your response…";
+}>;
 export declare const OYI_CANONICAL_STREAM_STAGES: readonly string[];
+export declare function canonicalProgressLabel(stage: string | null): string;
 export type OyiVoiceStatus = "idle" | "listening" | "transcribing" | "error";
 export type OyiTurnFailure = "offline" | "network" | "server" | "timeout";
 export type OyiDegradedReason = "not_saved" | "turn_failed" | "voice_error";
@@ -45,6 +58,7 @@ export type OyiInteractionEvent = {
     type: "turn.stage";
     turnId: string;
     stage: string;
+    sequence?: number;
 } | {
     type: "action.updated";
     action: unknown;
@@ -69,6 +83,7 @@ export type OyiInteractionModel = {
             readonly failure: OyiTurnFailure | null;
         };
         readonly stage: string | null;
+        readonly stageSequence: number;
     };
     readonly canonical: {
         readonly turnId: string | null;
