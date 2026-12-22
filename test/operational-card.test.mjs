@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createElement as h} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {readMaintenanceCard,OyiMaintenanceCard} from '../dist/index.js';
+import {readMaintenanceCard,OyiMaintenanceCard,OyiMaintenanceProgress,OyiMaintenanceRequestLink} from '../dist/index.js';
 const id=n=>['00000000','0000','4000','8000',String(n).padStart(12,'0')].join('-');
 const sample={type:'maintenance_request',version:1,request_id:id(1),estate_id:id(2),home_id:id(3),title:'Leaking tap',status:'accepted',priority:'medium',observed_at:'2026-01-02T08:00:00Z',contact:{id:id(4),name:'Fixture Operator',role:'maintenance_operator',specialization:'Plumbing',avatar_url:null,verified:true},contact_state:'verified',appointment:{status:'confirmed',starts_at:'2026-01-02T09:00:00Z',ends_at:'2026-01-02T10:00:00Z'},appointment_state:'confirmed',communication:{message:true,call:true}};
 test('maintenance presentation parses a versioned exact record; rejects invalid, unverified identity or impossible appointment',()=>{assert.deepEqual(readMaintenanceCard(sample),sample);assert.equal(readMaintenanceCard({...sample,version:2}),null);assert.equal(readMaintenanceCard({...sample,home_id:'other'}),null);assert.equal(readMaintenanceCard({...sample,contact:{...sample.contact,verified:false}}),null);assert.equal(readMaintenanceCard({...sample,appointment:{...sample.appointment,ends_at:sample.appointment.starts_at}}),null);assert.deepEqual(readMaintenanceCard({...sample,contact:null,contact_state:'unverified'}).communication,{message:false,call:false});});
-test('both operational surfaces use same semantic card and caller-specific buttons; no ids displayed',()=>{const card=readMaintenanceCard(sample);for(const facility of [false,true]){const html=renderToStaticMarkup(h(OyiMaintenanceCard,{card,facility,canView:true,canMessage:true,canCall:true,onAction(){}}));assert.match(html,/Fixture Operator/);assert.match(html,/Confirmed visit/);assert.match(html,/Verified facility contact/);assert.match(html,facility?/aria-label="Message resident"/:/aria-label="Message"/);assert.match(html,facility?/aria-label="Call resident"/:/aria-label="Call"/);assert.match(html,/attendance not confirmed/i);assert.doesNotMatch(html,new RegExp(sample.request_id));}const historical=renderToStaticMarkup(h(OyiMaintenanceCard,{card,canView:true,canMessage:false,canCall:false,onAction(){}}));assert.match(historical,/aria-label="Call \(unavailable\)"/);assert.match(historical,/Communication unavailable/);assert.doesNotMatch(historical,/aria-label="Call"/);assert.match(historical,/View request/);});
+test('both operational surfaces use same semantic card and caller-specific buttons; no ids displayed',()=>{const card=readMaintenanceCard(sample);for(const facility of [false,true]){const html=renderToStaticMarkup(h(OyiMaintenanceCard,{card,facility,canView:true,canMessage:true,canCall:true,onAction(){}}));assert.match(html,/Fixture Operator/);assert.match(html,/Confirmed visit/);assert.match(html,/Verified facility contact/);assert.match(html,facility?/aria-label="Message resident"/:/aria-label="Message"/);assert.match(html,facility?/aria-label="Call resident"/:/aria-label="Call"/);assert.match(html,/attendance not confirmed/i);assert.doesNotMatch(html,new RegExp(sample.request_id));}const historical=renderToStaticMarkup(h(OyiMaintenanceCard,{card,canView:true,canMessage:false,canCall:false,onAction(){}}));assert.match(historical,/aria-label="Call \(unavailable\)"/);assert.match(historical,/Communication unavailable/);assert.doesNotMatch(historical,/aria-label="Call"/);assert.doesNotMatch(historical,/View request/);});
 
 test('shared operational tables preserve declared columns, omit hidden identifiers and show truncation',async()=>{
  const {readOperationalBlock,OyiOperationalBlock}=await import('../dist/index.js');
@@ -25,4 +25,21 @@ test('count-report summaries preserve observed values and unavailable evidence w
  assert.match(renderToStaticMarkup(h(OyiOperationalBlock,{block:status})),/<dt>accepted<\/dt><dd>1<\/dd>/);
  const records={...status,type:'record_list'};assert.match(renderToStaticMarkup(h(OyiOperationalBlock,{block:records})),/<table>/);
  const closed=renderToStaticMarkup(h(OyiMaintenanceCard,{card:{...sample,status:'closed'},canView:true,canMessage:true,canCall:true,onAction(){}}));assert.doesNotMatch(closed,/contact-action/);
+});
+
+test('maintenance progress uses exact request state rather than visit or elapsed time, and handles stopped or unknown states',()=>{
+ const states=[
+  ['accepted','verified','Assigned'],['accepted','unassigned','Requested'],['approved','verified','Assigned'],['approved','unassigned','Requested'],['open','unassigned','Requested'],['assigned','unverified','Assigned'],['scheduled','unassigned','Requested'],['in_progress','verified','In progress'],['completed','verified','Completed'],['closed','verified','Completed'],['cancelled','verified',null],['rejected','verified',null],['blocked','verified',null],['waiting_for_parts','verified',null],['not_completed','verified',null],
+ ];
+ for(const [status,contact_state,expected] of states){
+  const html=renderToStaticMarkup(h(OyiMaintenanceProgress,{card:{...sample,status,contact_state}}));
+  if(!expected){assert.equal(html,'');continue;}
+  assert.match(html,new RegExp('aria-current="step"><span[^>]+></span><span>'+expected+'</span>'));assert.equal((html.match(/aria-current="step"/g)||[]).length,1);
+ }
+});
+test('standalone maintenance link preserves availability and busy state and no bulky link inside card',()=>{
+ const link=renderToStaticMarkup(h(OyiMaintenanceRequestLink,{onAction(){}}));assert.match(link,/class="oyi-maintenance-request-link">View request</);
+ assert.match(renderToStaticMarkup(h(OyiMaintenanceRequestLink,{onAction(){},busy:true})),/disabled=""/);
+ assert.equal(renderToStaticMarkup(h(OyiMaintenanceRequestLink,{onAction(){},available:false})),'');
+ const card=renderToStaticMarkup(h(OyiMaintenanceCard,{card:sample,canView:true,canMessage:true,canCall:true,onAction(){}}));assert.doesNotMatch(card,/View request/);assert.match(card,/Request progress/);
 });
