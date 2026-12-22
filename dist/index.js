@@ -16,3 +16,5 @@ export { OyiVoiceLevel } from "./react/OyiVoiceLevel.js";
 export { OyiLiveVoiceHub } from "./react/OyiLiveVoiceHub.js";
 export { OyiNotice } from "./react/OyiNotice.js";
 export { OyiContextSelector } from "./react/OyiContextSelector.js";
+export { OyiMaintenanceCard } from "./react/OyiMaintenanceCard.js";
+export { OyiOperationalBlock } from "./react/OyiOperationalBlock.js";
