@@ -449,6 +449,15 @@ button.oyi-orb:active { transform: scale(0.97); }
 .oyi-operational-summary dd{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;text-align:end;line-height:1.4;margin:0}
 .oyi-maintenance-card__actions .oyi-maintenance-card__contact-action{width:44px;min-width:44px;height:44px;padding:0;border-radius:50%;justify-content:center;background:var(--oyi-accent-soft);color:var(--oyi-text);border-color:var(--oyi-border)}
 .oyi-maintenance-card__actions .oyi-maintenance-card__contact-action svg{width:19px;height:19px}
-.oyi-maintenance-card__actions .oyi-maintenance-card__view{margin-inline-start:auto}
 .oyi-maintenance-card__actions button:focus-visible{outline:none;box-shadow:var(--oyi-focus-ring)}
 .oyi-maintenance-card__availability{font-size:11px;color:var(--oyi-text-muted);line-height:1.4;margin:6px 0 0}
+
+/* The same restrained four-step track as the maintenance details page. */
+.oyi-maintenance-progress{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;list-style:none;padding:0;margin:14px 0 0}
+.oyi-maintenance-progress li{min-width:0;font-size:11px;line-height:1.35;color:var(--oyi-text-muted);overflow-wrap:anywhere}
+.oyi-maintenance-progress li[aria-current="step"]{font-weight:600;color:var(--oyi-text)}
+.oyi-maintenance-progress__bar{display:block;height:4px;border-radius:999px;background:var(--oyi-border-strong);margin-bottom:6px}
+.oyi-maintenance-progress li[data-reached="true"] .oyi-maintenance-progress__bar{background:var(--oyi-accent)}
+.oyi-maintenance-request-link{font:inherit;font-size:13px;color:var(--oyi-accent-strong);text-decoration:underline;text-underline-offset:3px;background:none;border:0;min-height:44px;padding:0;cursor:pointer}
+.oyi-maintenance-request-link:disabled{opacity:.5;cursor:not-allowed}
+.oyi-maintenance-request-link:focus-visible{outline:none;box-shadow:var(--oyi-focus-ring);border-radius:var(--oyi-radius-sm)}
