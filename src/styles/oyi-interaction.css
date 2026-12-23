@@ -453,11 +453,20 @@ button.oyi-orb:active { transform: scale(0.97); }
 .oyi-maintenance-card__availability{font-size:11px;color:var(--oyi-text-muted);line-height:1.4;margin:6px 0 0}
 
 /* The same restrained four-step track as the maintenance details page. */
-.oyi-maintenance-progress{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;list-style:none;padding:0;margin:14px 0 0}
-.oyi-maintenance-progress li{min-width:0;font-size:11px;line-height:1.35;color:var(--oyi-text-muted);overflow-wrap:anywhere}
-.oyi-maintenance-progress li[aria-current="step"]{font-weight:600;color:var(--oyi-text)}
-.oyi-maintenance-progress__bar{display:block;height:4px;border-radius:999px;background:var(--oyi-border-strong);margin-bottom:6px}
-.oyi-maintenance-progress li[data-reached="true"] .oyi-maintenance-progress__bar{background:var(--oyi-accent)}
-.oyi-maintenance-request-link{font:inherit;font-size:13px;color:var(--oyi-accent-strong);text-decoration:underline;text-underline-offset:3px;background:none;border:0;min-height:44px;padding:0;cursor:pointer}
-.oyi-maintenance-request-link:disabled{opacity:.5;cursor:not-allowed}
-.oyi-maintenance-request-link:focus-visible{outline:none;box-shadow:var(--oyi-focus-ring);border-radius:var(--oyi-radius-sm)}
+/* Operational cards share one detail-link and evidence-backed tracking primitive. */
+.oyi-operational-progress{display:grid;gap:6px;list-style:none;padding:0;margin:14px 0 0}
+.oyi-operational-progress li{min-width:0;font-size:11px;line-height:1.35;color:var(--oyi-text-muted);overflow-wrap:anywhere}
+.oyi-operational-progress li[aria-current="step"]{font-weight:600;color:var(--oyi-text)}
+.oyi-operational-progress__bar{display:block;height:4px;border-radius:999px;background:var(--oyi-border-strong);margin-bottom:6px}
+.oyi-operational-progress li[data-reached="true"] .oyi-operational-progress__bar{background:var(--oyi-accent)}
+.oyi-operational-progress[data-variant="milestones"]{gap:4px;margin:8px 0 0;padding-top:8px;border-top:1px solid var(--oyi-border-strong)}
+.oyi-operational-progress[data-variant="milestones"] li{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:10px;line-height:1.25}
+.oyi-operational-progress[data-variant="milestones"] li[data-reached="true"]{color:var(--oyi-operational-reached,var(--oyi-success))}
+.oyi-operational-progress[data-variant="milestones"] svg{width:14px;height:14px;flex:none}
+:root[data-oyi-appearance="light"] .oyi-operational-progress[data-variant="milestones"] li[data-reached="true"]{--oyi-operational-reached:#047857}
+.oyi-inline-detail-link{font:inherit;color:var(--oyi-accent-strong);text-decoration-line:underline;text-decoration-style:dashed;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 60%,transparent);text-underline-offset:3px;background:none;border:0;padding:0;cursor:pointer}
+.oyi-inline-detail-link__arrow{display:inline-block;margin-inline-start:.24em;font-size:.9em;line-height:1;text-decoration:none;vertical-align:.02em}
+.oyi-inline-detail-link:hover{text-decoration-color:currentColor}
+.oyi-inline-detail-link:disabled{opacity:.5;cursor:not-allowed}
+.oyi-inline-detail-link:focus-visible{outline:none;box-shadow:var(--oyi-focus-ring);border-radius:var(--oyi-radius-sm)}
+.oyi-maintenance-request-link{font-size:13px;min-height:44px}

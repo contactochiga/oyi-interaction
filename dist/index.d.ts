@@ -15,3 +15,4 @@ export { OyiNotice } from "./react/OyiNotice.js";
 export { OyiContextSelector, type OyiContextOption } from "./react/OyiContextSelector.js";
 export { OyiMaintenanceCard, OyiMaintenanceProgress, OyiMaintenanceRequestLink } from "./react/OyiMaintenanceCard.js";
 export { OyiOperationalBlock } from "./react/OyiOperationalBlock.js";
+export { OyiDetailLinkText, OyiOperationalProgress, type OyiOperationalStep } from "./react/OyiOperationalDetail.js";

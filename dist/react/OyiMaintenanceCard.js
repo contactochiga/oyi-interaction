@@ -1,6 +1,7 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useState } from "react";
+import { OyiOperationalProgress, OyiDetailLinkText } from "./OyiOperationalDetail.js";
 import {} from "../core/operationalCards.js";
 const display = (v) => v.replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
 /** The supplied state is authoritative; a confirmed visit is not proof of arrival or work. */
@@ -10,11 +11,11 @@ export function OyiMaintenanceProgress({ card }) {
     const step = ["resolved", "completed", "verified", "closed"].includes(s) ? 3 : ["in_progress", "working"].includes(s) ? 2 : s === "assigned" || (["accepted", "scheduled", "approved"].includes(s) && assigned) ? 1 : ["requested", "pending", "submitted", "open", "new", "approved", "accepted", "scheduled"].includes(s) ? 0 : -1;
     if (step < 0)
         return null;
-    return _jsx("ol", { className: "oyi-maintenance-progress", "aria-label": "Request progress", children: ["Requested", "Assigned", "In progress", "Completed"].map((label, i) => _jsxs("li", { "data-reached": i <= step, "aria-current": i === step ? "step" : undefined, children: [_jsx("span", { className: "oyi-maintenance-progress__bar", "aria-hidden": "true" }), _jsx("span", { children: label })] }, label)) });
+    return _jsx(OyiOperationalProgress, { label: "Request progress", className: "oyi-maintenance-progress", steps: ["Requested", "Assigned", "In progress", "Completed"].map((label, i) => ({ label, reached: i <= step, current: i === step })) });
 }
 /** Keep navigation outside the data card so hosts can place it beside assistant prose. */
 export function OyiMaintenanceRequestLink({ onAction, available = true, busy = false }) {
-    return available ? _jsx("button", { type: "button", className: "oyi-maintenance-request-link", disabled: busy, onClick: onAction, children: "View request" }) : null;
+    return available ? _jsx("button", { type: "button", className: "oyi-maintenance-request-link oyi-inline-detail-link", disabled: busy, onClick: onAction, children: _jsx(OyiDetailLinkText, { children: "View request" }) }) : null;
 }
 export function OyiMaintenanceCard({ card, canMessage, canCall, onAction, facility = false, busy = false, notice, avatarSrc }) {
     const [failedSrc, setFailedSrc] = useState(null);
