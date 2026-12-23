@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createElement as h} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {readMaintenanceCard,OyiMaintenanceCard,OyiMaintenanceProgress,OyiMaintenanceRequestLink} from '../dist/index.js';
+import {readMaintenanceCard,OyiMaintenanceCard,OyiMaintenanceProgress,OyiMaintenanceRequestLink,OyiOperationalProgress,OyiDetailLinkText} from '../dist/index.js';
 const id=n=>['00000000','0000','4000','8000',String(n).padStart(12,'0')].join('-');
 const sample={type:'maintenance_request',version:1,request_id:id(1),estate_id:id(2),home_id:id(3),title:'Leaking tap',status:'accepted',priority:'medium',observed_at:'2026-01-02T08:00:00Z',contact:{id:id(4),name:'Fixture Operator',role:'maintenance_operator',specialization:'Plumbing',avatar_url:null,verified:true},contact_state:'verified',appointment:{status:'confirmed',starts_at:'2026-01-02T09:00:00Z',ends_at:'2026-01-02T10:00:00Z'},appointment_state:'confirmed',communication:{message:true,call:true}};
 test('maintenance presentation parses a versioned exact record; rejects invalid, unverified identity or impossible appointment',()=>{assert.deepEqual(readMaintenanceCard(sample),sample);assert.equal(readMaintenanceCard({...sample,version:2}),null);assert.equal(readMaintenanceCard({...sample,home_id:'other'}),null);assert.equal(readMaintenanceCard({...sample,contact:{...sample.contact,verified:false}}),null);assert.equal(readMaintenanceCard({...sample,appointment:{...sample.appointment,ends_at:sample.appointment.starts_at}}),null);assert.deepEqual(readMaintenanceCard({...sample,contact:null,contact_state:'unverified'}).communication,{message:false,call:false});});
@@ -38,8 +38,17 @@ test('maintenance progress uses exact request state rather than visit or elapsed
  }
 });
 test('standalone maintenance link preserves availability and busy state and no bulky link inside card',()=>{
- const link=renderToStaticMarkup(h(OyiMaintenanceRequestLink,{onAction(){}}));assert.match(link,/class="oyi-maintenance-request-link">View request</);
+ const link=renderToStaticMarkup(h(OyiMaintenanceRequestLink,{onAction(){}}));assert.match(link,/class="oyi-maintenance-request-link oyi-inline-detail-link">View request<span class="oyi-inline-detail-link__arrow" aria-hidden="true">↗<\/span>/);
  assert.match(renderToStaticMarkup(h(OyiMaintenanceRequestLink,{onAction(){},busy:true})),/disabled=""/);
  assert.equal(renderToStaticMarkup(h(OyiMaintenanceRequestLink,{onAction(){},available:false})),'');
  const card=renderToStaticMarkup(h(OyiMaintenanceCard,{card:sample,canView:true,canMessage:true,canCall:true,onAction(){}}));assert.doesNotMatch(card,/View request/);assert.match(card,/Request progress/);
+});
+
+test('shared detail link and visitor milestones preserve independently verified steps',()=>{
+ const link=renderToStaticMarkup(h('a',{href:'/security',className:'oyi-inline-detail-link'},h(OyiDetailLinkText,null,'Open pass')));
+ assert.match(link,/Open pass<span class="oyi-inline-detail-link__arrow" aria-hidden="true">↗<\/span>/);
+ const progress=renderToStaticMarkup(h(OyiOperationalProgress,{label:'Visitor progress',variant:'milestones',steps:[{label:'Created',reached:true},{label:'Approved',reached:false},{label:'Gate check',reached:true},{label:'Entered',reached:false},{label:'Exited',reached:false}]}));
+ assert.match(progress,/aria-label="Visitor progress"/);assert.match(progress,/data-variant="milestones"/);
+ assert.equal((progress.match(/data-reached="true"/g)||[]).length,2);assert.equal((progress.match(/data-reached="false"/g)||[]).length,3);
+ assert.doesNotMatch(progress,/aria-current="step"/,"no invented current step");
 });

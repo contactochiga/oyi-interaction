@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { OyiOperationalProgress, OyiDetailLinkText } from "./OyiOperationalDetail.js";
 import { type MaintenanceCardAction,type MaintenanceCardV1 } from "../core/operationalCards.js";
 const display=(v:string)=>v.replace(/_/g," ").replace(/^./,c=>c.toUpperCase());
 /** The supplied state is authoritative; a confirmed visit is not proof of arrival or work. */
@@ -8,11 +9,11 @@ export function OyiMaintenanceProgress({card}:{card:MaintenanceCardV1}){
  const assigned=card.contact_state!=="unassigned";
  const step=["resolved","completed","verified","closed"].includes(s)?3:["in_progress","working"].includes(s)?2:s==="assigned"||(["accepted","scheduled","approved"].includes(s)&&assigned)?1:["requested","pending","submitted","open","new","approved","accepted","scheduled"].includes(s)?0:-1;
  if(step<0)return null;
- return <ol className="oyi-maintenance-progress" aria-label="Request progress">{["Requested","Assigned","In progress","Completed"].map((label,i)=><li key={label} data-reached={i<=step} aria-current={i===step?"step":undefined}><span className="oyi-maintenance-progress__bar" aria-hidden="true"/><span>{label}</span></li>)}</ol>;
+ return <OyiOperationalProgress label="Request progress" className="oyi-maintenance-progress" steps={["Requested","Assigned","In progress","Completed"].map((label,i)=>({label,reached:i<=step,current:i===step}))}/>;
 }
 /** Keep navigation outside the data card so hosts can place it beside assistant prose. */
 export function OyiMaintenanceRequestLink({onAction,available=true,busy=false}:{onAction:()=>void;available?:boolean;busy?:boolean}){
- return available?<button type="button" className="oyi-maintenance-request-link" disabled={busy} onClick={onAction}>View request</button>:null;
+ return available?<button type="button" className="oyi-maintenance-request-link oyi-inline-detail-link" disabled={busy} onClick={onAction}><OyiDetailLinkText>View request</OyiDetailLinkText></button>:null;
 }
 export function OyiMaintenanceCard({card,canMessage,canCall,onAction,facility=false,busy=false,notice,avatarSrc}:{card:MaintenanceCardV1;canView:boolean;canMessage:boolean;canCall:boolean;onAction:(action:MaintenanceCardAction)=>void;facility?:boolean;busy?:boolean;notice?:string;avatarSrc?:string|null}){
  const [failedSrc,setFailedSrc]=useState<string|null>(null);
