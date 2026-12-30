@@ -79,3 +79,22 @@ Browser support and microphone permission must be checked by the host.
 This is not a native speech implementation or a guarantee that Web Speech
 works in installed WebViews. No authority, action or confirmation rules are
 owned by this session contract.
+
+### Optional spatial workspace (host integration)
+
+`OyiSpatialWorkspace` is an opt-in presentation primitive. The existing
+Consumer and Facility conversation components remain the host's source for
+chat, cards, confirmations and voice. The host provides an authenticated,
+scope-matched model availability projection, the spatial canvas, the contextual
+panel and its existing conversation-only view. No matching ready model means
+the primitive renders the conversation-only view; it does not mount a model
+or offer spatial controls.
+
+`projectOyiWorkspace` derives the spatial footer from the existing surface
+adapter's visible navigation: Home, Floors, Spaces, Devices (Consumer) or
+Assets (Facility), plus the remaining entries under More. Existing host routes
+are retained. Model availability and menu visibility are presentation hints,
+not authorization. The host must verify access and filter visible geometry and
+spatial objects server-side, revalidate scope changes, and run every operation
+through its normal checks. No transport, device binding, account creation,
+or execution is implemented by this package.

@@ -16,3 +16,4 @@ export { OyiContextSelector, type OyiContextOption } from "./react/OyiContextSel
 export { OyiMaintenanceCard, OyiMaintenanceProgress, OyiMaintenanceRequestLink } from "./react/OyiMaintenanceCard.js";
 export { OyiOperationalBlock } from "./react/OyiOperationalBlock.js";
 export { OyiDetailLinkText, OyiOperationalProgress, type OyiOperationalStep } from "./react/OyiOperationalDetail.js";
+export { OyiSpatialWorkspace, type OyiSpatialWorkspaceProps } from "./react/OyiSpatialWorkspace.js";
