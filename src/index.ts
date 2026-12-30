@@ -20,3 +20,4 @@ export { OyiMaintenanceCard, OyiMaintenanceProgress, OyiMaintenanceRequestLink }
 export { OyiOperationalBlock } from "./react/OyiOperationalBlock.js";
 
 export { OyiDetailLinkText, OyiOperationalProgress, type OyiOperationalStep } from "./react/OyiOperationalDetail.js";
+export { OyiSpatialWorkspace, type OyiSpatialWorkspaceProps } from "./react/OyiSpatialWorkspace.js";
